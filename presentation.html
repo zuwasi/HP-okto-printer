@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>OctoPrint Functional Test Suite — Fracktal Works</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{width:100%;height:100%;overflow:hidden;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:#0d1117;color:#e6edf3;}
+  /* Slide container */
+  .deck{display:flex;width:100%;height:100%;transition:transform .5s cubic-bezier(.4,0,.2,1);}
+  .slide{min-width:100vw;height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:clamp(20px,5vw,60px);position:relative;overflow:hidden;}
+  /* Arrows */
+  .arrow{position:fixed;top:50%;transform:translateY(-50%);z-index:100;background:rgba(255,255,255,.12);border:none;color:#fff;font-size:clamp(24px,4vw,40px);width:clamp(44px,6vw,60px);height:clamp(44px,6vw,60px);border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(8px);transition:background .2s;}
+  .arrow:hover{background:rgba(255,255,255,.25);}
+  .arrow:active{background:rgba(255,255,255,.35);}
+  .arrow.left{left:clamp(8px,2vw,20px);}
+  .arrow.right{right:clamp(8px,2vw,20px);}
+  .arrow:disabled{opacity:.2;cursor:default;}
+  /* Dots */
+  .dots{position:fixed;bottom:clamp(12px,2vh,24px);left:50%;transform:translateX(-50%);display:flex;gap:8px;z-index:100;}
+  .dot{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.25);cursor:pointer;transition:all .3s;}
+  .dot.active{background:#58a6ff;transform:scale(1.3);}
+  /* Slide counter */
+  .counter{position:fixed;top:clamp(10px,2vh,20px);right:clamp(14px,2vw,24px);font-size:13px;color:rgba(255,255,255,.45);z-index:100;}
+  /* Content styles */
+  .slide-inner{max-width:900px;width:100%;text-align:center;}
+  h1{font-size:clamp(28px,5vw,56px);font-weight:800;margin-bottom:.3em;line-height:1.15;}
+  h2{font-size:clamp(22px,3.5vw,40px);font-weight:700;margin-bottom:.5em;line-height:1.2;}
+  h3{font-size:clamp(16px,2.5vw,26px);font-weight:600;margin-bottom:.4em;color:#8b949e;}
+  p,.desc{font-size:clamp(14px,2vw,20px);color:#8b949e;line-height:1.6;margin-bottom:.8em;}
+  .highlight{color:#58a6ff;}
+  .green{color:#3fb950;}
+  .red{color:#f85149;}
+  .orange{color:#d29922;}
+  .purple{color:#bc8cff;}
+  /* Emoji icon large */
+  .icon-big{font-size:clamp(48px,10vw,96px);margin-bottom:.3em;display:block;}
+  /* Card grid */
+  .card-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:clamp(10px,2vw,20px);width:100%;margin-top:.8em;text-align:left;}
+  .card{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:clamp(14px,2vw,24px);transition:transform .2s;}
+  .card:hover{transform:translateY(-2px);}
+  .card h4{font-size:clamp(14px,1.8vw,18px);margin-bottom:.3em;color:#e6edf3;}
+  .card p{font-size:clamp(12px,1.5vw,15px);color:#8b949e;margin:0;line-height:1.45;}
+  .card .num{font-size:clamp(20px,3vw,32px);font-weight:800;margin-bottom:.15em;display:block;}
+  /* Flow diagram */
+  .flow{display:flex;align-items:center;justify-content:center;gap:0;flex-wrap:nowrap;margin:1em 0;overflow-x:auto;padding:.5em 0;}
+  .flow-item{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:clamp(8px,1.5vw,16px) clamp(10px,2vw,20px);text-align:center;min-width:clamp(70px,12vw,130px);flex-shrink:0;}
+  .flow-item h4{font-size:clamp(11px,1.4vw,15px);color:#e6edf3;margin-bottom:2px;}
+  .flow-item p{font-size:clamp(9px,1.2vw,12px);color:#8b949e;margin:0;}
+  .flow-arrow{font-size:clamp(16px,2.5vw,28px);color:#58a6ff;padding:0 clamp(2px,.5vw,8px);flex-shrink:0;}
+  /* Stats row */
+  .stats{display:flex;justify-content:center;gap:clamp(16px,4vw,48px);margin:1em 0;flex-wrap:wrap;}
+  .stat{text-align:center;}
+  .stat .val{font-size:clamp(32px,6vw,64px);font-weight:800;line-height:1;}
+  .stat .label{font-size:clamp(11px,1.5vw,16px);color:#8b949e;margin-top:.2em;}
+  /* Code block */
+  .code-block{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:clamp(12px,2vw,20px);text-align:left;font-family:'Cascadia Code','Fira Code',monospace;font-size:clamp(12px,1.5vw,16px);color:#79c0ff;margin:.8em auto;max-width:700px;overflow-x:auto;white-space:pre;line-height:1.6;}
+  /* Dashboard mockup */
+  .dashboard-mock{background:#161b22;border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:clamp(12px,2vw,24px);width:100%;max-width:800px;margin:.6em auto;text-align:left;}
+  .dash-header{display:flex;align-items:center;gap:8px;margin-bottom:12px;}
+  .dash-dot{width:12px;height:12px;border-radius:50%;}
+  .dash-title{font-size:clamp(12px,1.6vw,16px);color:#e6edf3;font-weight:600;margin-left:8px;}
+  .dash-row{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.04);font-size:clamp(12px,1.4vw,15px);}
+  .dash-row:last-child{border:none;}
+  .dash-bar{height:6px;border-radius:3px;flex:1;background:rgba(255,255,255,.06);overflow:hidden;position:relative;}
+  .dash-fill{height:100%;border-radius:3px;background:#3fb950;}
+  /* Tag */
+  .tag{display:inline-block;padding:3px 10px;border-radius:20px;font-size:clamp(11px,1.3vw,14px);font-weight:600;margin:2px;}
+  .tag.blue{background:rgba(88,166,255,.15);color:#58a6ff;}
+  .tag.green{background:rgba(63,185,80,.15);color:#3fb950;}
+  .tag.orange{background:rgba(210,153,34,.15);color:#d29922;}
+  .tag.purple{background:rgba(188,140,255,.15);color:#bc8cff;}
+  /* Background decorations */
+  .bg-glow{position:absolute;border-radius:50%;filter:blur(100px);opacity:.12;pointer-events:none;}
+  /* Slide-specific backgrounds */
+  .slide:nth-child(1) .bg-glow{width:500px;height:500px;background:#58a6ff;top:-100px;right:-100px;}
+  .slide:nth-child(2) .bg-glow{width:400px;height:400px;background:#3fb950;bottom:-80px;left:-80px;}
+  .slide:nth-child(3) .bg-glow{width:450px;height:450px;background:#bc8cff;top:-60px;left:50%;transform:translateX(-50%);}
+  .slide:nth-child(4) .bg-glow{width:400px;height:400px;background:#f0883e;bottom:-100px;right:-60px;}
+  .slide:nth-child(5) .bg-glow{width:500px;height:500px;background:#58a6ff;top:50%;left:-100px;transform:translateY(-50%);}
+  .slide:nth-child(6) .bg-glow{width:400px;height:400px;background:#3fb950;top:-80px;right:-80px;}
+  .slide:nth-child(7) .bg-glow{width:500px;height:500px;background:#d29922;bottom:-100px;left:50%;transform:translateX(-50%);}
+  .slide:nth-child(8) .bg-glow{width:400px;height:400px;background:#bc8cff;top:-80px;left:-80px;}
+  .slide:nth-child(9) .bg-glow{width:500px;height:500px;background:#58a6ff;bottom:-100px;right:-100px;}
+  /* Table */
+  .tbl{width:100%;border-collapse:collapse;margin:.6em 0;font-size:clamp(11px,1.4vw,15px);}
+  .tbl th{background:rgba(255,255,255,.06);padding:8px 12px;text-align:left;font-weight:600;color:#e6edf3;border-bottom:1px solid rgba(255,255,255,.1);}
+  .tbl td{padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.04);color:#8b949e;}
+  .tbl tr:hover td{background:rgba(255,255,255,.02);}
+  /* Responsive */
+  @media(max-width:600px){
+    .flow{flex-wrap:wrap;gap:4px;}
+    .flow-arrow.hide-sm{display:none;}
+    .card-grid{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+
+<!-- Navigation -->
+<button class="arrow left" id="prevBtn" onclick="go(-1)">‹</button>
+<button class="arrow right" id="nextBtn" onclick="go(1)">›</button>
+<div class="dots" id="dots"></div>
+<div class="counter" id="counter"></div>
+
+<div class="deck" id="deck">
+
+<!-- ====== SLIDE 1: Title ====== -->
+<div class="slide">
+  <div class="bg-glow"></div>
+  <div class="slide-inner">
+    <span class="icon-big">🖨️</span>
+    <h1>OctoPrint<br><span class="highlight">Functional Test Suite</span></h1>
+    <h3>Fracktal Works Fork &bull; Automated Validation</h3>
+    <p style="margin-top:1em;">Built with <span class="highlight">Python 3.14</span> &bull; <span class="green">PyQt6 Dashboard</span> &bull; <span class="purple">33 Sub-tests</span></p>
+    <div style="margin-top:2em;font-size:clamp(12px,1.5vw,16px);color:rgba(255,255,255,.35);">Swipe or tap arrows to navigate →</div>
+  </div>
+</div>
+
+<!-- ====== SLIDE 2: What Is OctoPrint ====== -->
+<div class="slide">
+  <div class="bg-glow"></div>
+  <div class="slide-inner">
+    <span class="icon-big">🌐</span>
+    <h2>What Is <span class="highlight">OctoPrint</span>?</h2>
+    <p>Open-source web interface for controlling 3D printers remotely.<br>Monitor, manage, and control prints from any browser.</p>
+    <div class="card-grid" style="margin-top:1em;">
+      <div class="card">
+        <h4>🏭 Fracktal Works Fork</h4>
+        <p>Custom fork adding <strong class="highlight">secondary heater support</strong> (H0, H1) for industrial printers like the Julia series.</p>
+      </div>
+      <div class="card">
+        <h4>🐍 Python 3.14 Patched</h4>
+        <p>Legacy APIs patched: <code>SafeConfigParser</code> → <code>ConfigParser</code>, <code>readfp</code> → <code>read_file</code>, <code>_ERR_MSG</code> fallback.</p>
+      </div>
+      <div class="card">
+        <h4>🧪 Functional Testing</h4>
+        <p>5 test scripts with 33 sub-tests validating core logic using <strong>simulated inputs</strong> — no real printer needed.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ====== SLIDE 3: Architecture Flow ====== -->
+<div class="slide">
+  <div class="bg-glow"></div>
+  <div class="slide-inner">
+    <h2>Architecture <span class="highlight">Data Flow</span></h2>
+    <p>How temperature data flows from firmware to browser</p>
+    <div class="flow">
+      <div class="flow-item">
+        <h4>🔌 Firmware</h4>
+        <p>M105 response</p>
+      </div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-item">
+        <h4>📡 Serial Parser</h4>
+        <p>comm.py regex</p>
+      </div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-item">
+        <h4>🗄️ Storage</h4>
+        <p>Temp dict</p>
+      </div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-item">
+        <h4>🔗 API</h4>
+        <p>REST + WebSocket</p>
+      </div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-item">
+        <h4>🖥️ Web UI</h4>
+        <p>Live dashboard</p>
+      </div>
+    </div>
+    <div class="code-block">ok T0:200.1 /200.0  T1:200.3 /200.0  B:60.2 /60.0
+   <span style="color:#3fb950;">H0:75.2 /75.0</span>  <span style="color:#3fb950;">H1:50.1 /50.0</span>  ← Secondary Heaters</div>
+    <p style="font-size:clamp(12px,1.3vw,14px);">Regex parses <span class="tag blue">T</span> <span class="tag blue">B</span> <span class="tag blue">C</span> <span class="tag blue">F</span> <span class="tag green">H0</span> <span class="tag green">H1</span> heater values from serial</p>
+  </div>
+</div>
+
+<!-- ====== SLIDE 4: The 5 Test Suites ====== -->
+<div class="slide">
+  <div class="bg-glow"></div>
+  <div class="slide-inner">
+    <h2>The <span class="green">5 Test Suites</span></h2>
+    <p>Comprehensive coverage of OctoPrint's core subsystems</p>
+    <table class="tbl">
+      <tr><th>#</th><th>Test Suite</th><th>Focus</th><th>Sub-tests</th></tr>
+      <tr><td class="highlight">1</td><td>GCode Parsing</td><td>Vector3D, bounding boxes, G0/G1, layers</td><td class="green">6</td></tr>
+      <tr><td class="highlight">2</td><td>Temperature Protocol</td><td>T/B/H regex, position, SD, Marlin errors</td><td class="green">7</td></tr>
+      <tr><td class="highlight">3</td><td>Printer Profile</td><td>Structure, volume, extruders, axes, merge</td><td class="green">7</td></tr>
+      <tr><td class="highlight">4</td><td>Event System</td><td>Events, GCode→Event mapping, uniqueness</td><td class="green">7</td></tr>
+      <tr><td class="highlight">5</td><td>Print Time Estimation</td><td>Rolling avg, stability, convergence</td><td class="green">6</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- ====== SLIDE 5: Test Details ====== -->
+<div class="slide">
+  <div class="bg-glow"></div>
+  <div class="slide-inner">
+    <h2>Test <span class="purple">Highlights</span></h2>
+    <div class="card-grid">
+      <div class="card">
+        <span class="num highlight">🔬</span>
+        <h4>GCode Interpreter</h4>
+        <p>Vector3D arithmetic, MinMax3D bounding boxes, G90/G91 mode switching, layer-by-layer Z tracking, filament diameter from slicer comments.</p>
+      </div>
+      <div class="card">
+        <span class="num green">🌡️</span>
+        <h4>Temperature Parsing</h4>
+        <p>Multi-extruder T0/T1, bed B, <strong>secondary heaters H0/H1</strong> (Fracktal-specific), position reports X/Y/Z/E, Marlin kill error detection.</p>
+      </div>
+      <div class="card">
+        <span class="num orange">⚙️</span>
+        <h4>Profile & Events</h4>
+        <p>Profile dict_merge overrides, BedFormFactor enums, 50+ unique events, GCode→Event mapping (M112→EStop, G28→Home).</p>
+      </div>
+      <div class="card">
+        <span class="num purple">⏱️</span>
+        <h4>Time Estimation</h4>
+        <p>Rolling window averages, stability detection with countdown threshold, convergence simulation of a 1-hour print with decreasing noise.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ====== SLIDE 6: Dashboard ====== -->
+<div class="slide">
+  <div class="bg-glow"></div>
+  <div class="slide-inner">
+    <h2>Qt6 <span class="highlight">Dashboard</span></h2>
+    <p>Professional GUI for running and reviewing all tests</p>
+    <div class="dashboard-mock">
+      <div class="dash-header">
+        <div class="dash-dot" style="background:#f85149;"></div>
+        <div class="dash-dot" style="background:#d29922;"></div>
+        <div class="dash-dot" style="background:#3fb950;"></div>
+        <span class="dash-title">🖨️ OctoPrint Functional Test Dashboard — Fracktal Works</span>
+      </div>
+      <div class="dash-row">
+        <span style="color:#3fb950;">✅</span>
+        <span style="flex:1;">1. GCode Parsing & Interpreter</span>
+        <span class="tag green">6/6 PASS</span>
+        <div class="dash-bar" style="max-width:100px;"><div class="dash-fill" style="width:100%;"></div></div>
+      </div>
+      <div class="dash-row">
+        <span style="color:#3fb950;">✅</span>
+        <span style="flex:1;">2. Temperature & Serial Protocol</span>
+        <span class="tag green">7/7 PASS</span>
+        <div class="dash-bar" style="max-width:100px;"><div class="dash-fill" style="width:100%;"></div></div>
+      </div>
+      <div class="dash-row">
+        <span style="color:#3fb950;">✅</span>
+        <span style="flex:1;">3. Printer Profile Management</span>
+        <span class="tag green">7/7 PASS</span>
+        <div class="dash-bar" style="max-width:100px;"><div class="dash-fill" style="width:100%;"></div></div>
+      </div>
+      <div class="dash-row">
+        <span style="color:#3fb950;">✅</span>
+        <span style="flex:1;">4. Event System & GCode Mapping</span>
+        <span class="tag green">7/7 PASS</span>
+        <div class="dash-bar" style="max-width:100px;"><div class="dash-fill" style="width:100%;"></div></div>
+      </div>
+      <div class="dash-row">
+        <span style="color:#3fb950;">✅</span>
+        <span style="flex:1;">5. Print Time Estimation</span>
+        <span class="tag green">6/6 PASS</span>
+        <div class="dash-bar" style="max-width:100px;"><div class="dash-fill" style="width:100%;"></div></div>
+      </div>
+      <div style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.08);display:flex;justify-content:space-between;font-size:clamp(11px,1.3vw,14px);">
+        <span style="color:#3fb950;font-weight:700;">ALL 33 PASSED ✅</span>
+        <span style="color:#8b949e;">Time: 3.42s</span>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:center;gap:clamp(8px,2vw,16px);margin-top:.6em;flex-wrap:wrap;">
+      <span class="tag blue">☑ Select Tests</span>
+      <span class="tag green">▶ Start / ⏹ Stop</span>
+      <span class="tag orange">📊 Progress Bar</span>
+      <span class="tag purple">🔍 Detail View</span>
+    </div>
+  </div>
+</div>
+
+<!-- ====== SLIDE 7: Results ====== -->
+<div class="slide">
+  <div class="bg-glow"></div>
+  <div class="slide-inner">
+    <h2>Results at a <span class="green">Glance</span></h2>
+    <div class="stats">
+      <div class="stat">
+        <div class="val green">33</div>
+        <div class="label">Sub-tests Passed</div>
+      </div>
+      <div class="stat">
+        <div class="val red">0</div>
+        <div class="label">Failures</div>
+      </div>
+      <div class="stat">
+        <div class="val highlight">5</div>
+        <div class="label">Test Suites</div>
+      </div>
+      <div class="stat">
+        <div class="val orange">~3s</div>
+        <div class="label">Total Runtime</div>
+      </div>
+    </div>
+    <div class="card-grid" style="max-width:700px;margin:1em auto 0;">
+      <div class="card" style="text-align:center;">
+        <h4 class="green">✅ No Real Printer Needed</h4>
+        <p>All tests use simulated inputs against real OctoPrint source modules.</p>
+      </div>
+      <div class="card" style="text-align:center;">
+        <h4 class="highlight">🔄 Repeatable & Fast</h4>
+        <p>Runs in ~3 seconds. Instant feedback on code changes or regressions.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ====== SLIDE 8: How to Run ====== -->
+<div class="slide">
+  <div class="bg-glow"></div>
+  <div class="slide-inner">
+    <h2>How to <span class="highlight">Run It</span></h2>
+    <p>Two simple commands to launch the dashboard</p>
+    <div class="code-block"><span style="color:#8b949e;"># Launch the Qt6 Dashboard</span>
+<span style="color:#ff7b72;">cd</span> C:\Amp_demos\HP-okto-printer
+.\venv\Scripts\python.exe functional_tests\dashboard.py</div>
+    <p style="margin-top:.5em;">Or run individual tests from CLI:</p>
+    <div class="code-block"><span style="color:#8b949e;"># Run a single test suite</span>
+.\venv\Scripts\python.exe functional_tests\test_gcode_parsing.py
+.\venv\Scripts\python.exe functional_tests\test_temperature_protocol.py
+.\venv\Scripts\python.exe functional_tests\test_printer_profile.py
+.\venv\Scripts\python.exe functional_tests\test_event_system.py
+.\venv\Scripts\python.exe functional_tests\test_print_time_estimation.py</div>
+    <p style="font-size:clamp(12px,1.3vw,14px);margin-top:.5em;">Each script outputs <span class="tag blue">JSON</span> results and exits with code <span class="tag green">0</span> on success</p>
+  </div>
+</div>
+
+<!-- ====== SLIDE 9: Key Takeaways ====== -->
+<div class="slide">
+  <div class="bg-glow"></div>
+  <div class="slide-inner">
+    <span class="icon-big">🚀</span>
+    <h2>Key <span class="highlight">Takeaways</span></h2>
+    <div class="card-grid" style="max-width:750px;margin:.8em auto 0;">
+      <div class="card">
+        <h4>🐍 Forward Compatible</h4>
+        <p>Patched for Python 3.14 — ready for the future.</p>
+      </div>
+      <div class="card">
+        <h4>🏭 Fracktal-Specific</h4>
+        <p>Secondary heater H0/H1 parsing validated end-to-end.</p>
+      </div>
+      <div class="card">
+        <h4>🧪 33 Automated Tests</h4>
+        <p>Comprehensive coverage across 5 core subsystems.</p>
+      </div>
+      <div class="card">
+        <h4>🖥️ Professional Dashboard</h4>
+        <p>Qt6 GUI with real-time progress, not just CLI output.</p>
+      </div>
+      <div class="card">
+        <h4>⚡ No Hardware Required</h4>
+        <p>Simulated inputs — runs anywhere, anytime.</p>
+      </div>
+      <div class="card">
+        <h4>📦 Self-Contained</h4>
+        <p>venv with all deps. Clone, activate, run.</p>
+      </div>
+    </div>
+    <p style="margin-top:1.5em;font-size:clamp(14px,2vw,20px);color:#58a6ff;font-weight:600;">Built with Amp &bull; Powered by AI-assisted development</p>
+  </div>
+</div>
+
+</div><!-- /deck -->
+
+<script>
+  let cur=0;
+  const deck=document.getElementById('deck');
+  const slides=deck.children.length;
+  const dotsC=document.getElementById('dots');
+  const counter=document.getElementById('counter');
+  // build dots
+  for(let i=0;i<slides;i++){
+    const d=document.createElement('div');
+    d.className='dot'+(i===0?' active':'');
+    d.onclick=()=>goTo(i);
+    dotsC.appendChild(d);
+  }
+  function goTo(n){
+    cur=Math.max(0,Math.min(slides-1,n));
+    deck.style.transform=`translateX(-${cur*100}vw)`;
+    document.querySelectorAll('.dot').forEach((d,i)=>d.classList.toggle('active',i===cur));
+    document.getElementById('prevBtn').disabled=cur===0;
+    document.getElementById('nextBtn').disabled=cur===slides-1;
+    counter.textContent=`${cur+1} / ${slides}`;
+  }
+  function go(d){goTo(cur+d);}
+  // keyboard
+  document.addEventListener('keydown',e=>{
+    if(e.key==='ArrowRight'||e.key===' ')go(1);
+    if(e.key==='ArrowLeft')go(-1);
+  });
+  // touch swipe
+  let tx=0;
+  deck.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;},{passive:true});
+  deck.addEventListener('touchend',e=>{
+    const dx=e.changedTouches[0].clientX-tx;
+    if(Math.abs(dx)>50) go(dx<0?1:-1);
+  },{passive:true});
+  goTo(0);
+</script>
+</body>
+</html>

@@ -24,7 +24,12 @@ except ImportError:
     create_dynamic = None
 
 # noinspection PyCompatibility,PyProtectedMember
-from importlib._bootstrap import _ERR_MSG, _exec, _load, _builtin_from_name
+try:
+    from importlib._bootstrap import _ERR_MSG, _exec, _load, _builtin_from_name
+except ImportError:
+    # Python 3.14+ removed _ERR_MSG
+    _ERR_MSG = "No module named '{}'"
+    from importlib._bootstrap import _exec, _load, _builtin_from_name
 
 # noinspection PyCompatibility,PyProtectedMember
 from importlib._bootstrap_external import SourcelessFileLoader
